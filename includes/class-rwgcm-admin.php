@@ -247,6 +247,9 @@ class RWGCM_Admin {
 		if ( empty( $args['menu_title'] ) && ! empty( $args['label'] ) ) {
 			$args['menu_title'] = (string) $args['label'];
 		}
+		if ( function_exists( 'rwgc_register_app_route' ) ) {
+			return rwgc_register_app_route( $args );
+		}
 		if ( function_exists( 'rw_geo_register_app_route' ) ) {
 			return rw_geo_register_app_route( $args );
 		}
@@ -838,6 +841,7 @@ class RWGCM_Admin {
 		$fields['rwgcm_payments_by_country'] = array(
 			'title'       => __( 'Payments by country', 'reactwoo-geo-commerce' ),
 			'type'        => 'title',
+			'default'     => '',
 			'description' => sprintf(
 				/* translators: %s: link to Payments by country. */
 				__( 'Country availability for this gateway is set in ReactWoo Geo. %s', 'reactwoo-geo-commerce' ),
