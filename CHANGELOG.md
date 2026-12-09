@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.7] - 2026-12-09
+
 ### Fixed
 - Commerce admin screens now register through `rwgc_register_app_route()`. The deprecated `rw_geo_register_app_route()` (Geo Core 1.9.6+) is only used when the new name is missing, so it no longer writes `Deprecated: rw_geo_register_app_route is deprecated` to the log.
 - The Visitor Weather Facets dynamic tag no longer declares a control named `fallback`, which clashed with Elementor's own Advanced > Fallback control on dynamic tags and logged `Cannot redeclare control with same name "fallback"`. The tag's "When unavailable" control is now `rwgcm_facets_fallback`. Tags saved before the change stored this text under `fallback`; when the new control is empty, that saved value is still shown.
+- The "Payments by country" note added to each gateway's settings fields now has `'default' => ''`. WooCommerce's `init_settings()` runs `wp_list_pluck( $form_fields, 'default' )`, which logged `Undefined array key "default"` for a field without one.
 
 
 ## [0.10.6] - 2026-11-25
