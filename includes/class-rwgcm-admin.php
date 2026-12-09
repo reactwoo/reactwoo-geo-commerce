@@ -841,6 +841,7 @@ class RWGCM_Admin {
 		$fields['rwgcm_payments_by_country'] = array(
 			'title'       => __( 'Payments by country', 'reactwoo-geo-commerce' ),
 			'type'        => 'title',
+			'default'     => '',
 			'description' => sprintf(
 				/* translators: %s: link to Payments by country. */
 				__( 'Country availability for this gateway is set in ReactWoo Geo. %s', 'reactwoo-geo-commerce' ),
