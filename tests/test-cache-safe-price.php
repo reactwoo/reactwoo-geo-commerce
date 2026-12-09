@@ -465,11 +465,11 @@ assert_true(
 		&& false !== strpos( $readme, 'woocommerce_available_variation' )
 		&& false !== strpos( $readme, 'Store API' )
 		&& false !== strpos( $readme, 'Cache-Control: no-store' )
-		&& false !== strpos( $readme, 'Stable tag: 0.10.6' )
+		&& false !== strpos( $readme, 'Stable tag: 0.10.7' )
 );
 assert_true(
-	'plugin header and constant are 0.10.6',
-	is_string( $plugin ) && false !== strpos( $plugin, 'Version: 0.10.6' ) && false !== strpos( $plugin, "define( 'RWGCM_VERSION', '0.10.6' )" )
+	'plugin header and constant are 0.10.7',
+	is_string( $plugin ) && false !== strpos( $plugin, 'Version: 0.10.7' ) && false !== strpos( $plugin, "define( 'RWGCM_VERSION', '0.10.7' )" )
 );
 
 echo "\n{$passed} passed, {$failed} failed\n";
