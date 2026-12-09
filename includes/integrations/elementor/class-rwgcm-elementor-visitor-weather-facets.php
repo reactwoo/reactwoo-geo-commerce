@@ -66,8 +66,10 @@ class RWGCM_Elementor_Visitor_Weather_Facets extends \Elementor\Core\DynamicTags
 				'default' => ', ',
 			)
 		);
+		// Not named 'fallback': Elementor's Tag::register_advanced_section() adds its own
+		// 'fallback' control after register_controls(), and a duplicate name is rejected.
 		$this->add_control(
-			'fallback',
+			'rwgcm_facets_fallback',
 			array(
 				'label'   => __( 'When unavailable', 'reactwoo-geo-commerce' ),
 				'type'    => \Elementor\Controls_Manager::TEXT,
@@ -77,12 +79,31 @@ class RWGCM_Elementor_Visitor_Weather_Facets extends \Elementor\Core\DynamicTags
 	}
 
 	/**
+	 * Text for when the visitor has no weather facets.
+	 *
+	 * Reads the renamed control first. Tags saved before the rename stored this
+	 * text under 'fallback', which is also Elementor's own Advanced > Fallback key,
+	 * so that value is used when the new control is empty. Elementor itself only
+	 * applies Advanced > Fallback when the rendered output is empty, so printing
+	 * the saved text here keeps the old output, including Before/After wrapping.
+	 *
+	 * @return string
+	 */
+	protected function get_unavailable_text() {
+		$text = $this->get_settings( 'rwgcm_facets_fallback' );
+		if ( ! is_scalar( $text ) || '' === (string) $text ) {
+			$text = $this->get_settings( 'fallback' );
+		}
+		return is_scalar( $text ) ? (string) $text : '';
+	}
+
+	/**
 	 * @return void
 	 */
 	public function render() {
 		$facets = RWGCM_Weather_Affinity::get_visitor_facets();
 		if ( empty( $facets ) ) {
-			echo esc_html( (string) $this->get_settings( 'fallback' ) );
+			echo esc_html( $this->get_unavailable_text() );
 			return;
 		}
 		$sep = (string) $this->get_settings( 'separator' );

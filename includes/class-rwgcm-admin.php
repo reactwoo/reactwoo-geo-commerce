@@ -247,6 +247,9 @@ class RWGCM_Admin {
 		if ( empty( $args['menu_title'] ) && ! empty( $args['label'] ) ) {
 			$args['menu_title'] = (string) $args['label'];
 		}
+		if ( function_exists( 'rwgc_register_app_route' ) ) {
+			return rwgc_register_app_route( $args );
+		}
 		if ( function_exists( 'rw_geo_register_app_route' ) ) {
 			return rw_geo_register_app_route( $args );
 		}
