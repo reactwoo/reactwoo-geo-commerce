@@ -13,6 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'RWGCM_Query_Guard', false ) ) {
+	require_once __DIR__ . '/class-rwgcm-query-guard.php';
+}
+
 /**
  * Checkout gateway availability.
  */
@@ -856,7 +860,7 @@ class RWGCM_Gateway_Availability {
 		if ( ! function_exists( 'wcs_order_contains_renewal' ) || ! function_exists( 'is_checkout_pay_page' ) || ! is_checkout_pay_page() || ! function_exists( 'get_query_var' ) ) {
 			return false;
 		}
-		$order_id = function_exists( 'absint' ) ? absint( get_query_var( 'order-pay' ) ) : (int) get_query_var( 'order-pay' );
+		$order_id = function_exists( 'absint' ) ? absint( RWGCM_Query_Guard::query_var( 'order-pay' ) ) : (int) RWGCM_Query_Guard::query_var( 'order-pay' );
 		if ( $order_id <= 0 ) {
 			return false;
 		}

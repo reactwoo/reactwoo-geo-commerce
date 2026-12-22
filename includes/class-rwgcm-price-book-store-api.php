@@ -14,6 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'RWGCM_Query_Guard', false ) ) {
+	require_once __DIR__ . '/class-rwgcm-query-guard.php';
+}
+
 /**
  * Store API product payloads, structured data, and a checkout guard.
  */
@@ -298,7 +302,7 @@ class RWGCM_Price_Book_Store_Api {
 		}
 		$active = self::active_currency();
 		$base   = RWGCM_Price_Book_Currency::base_currency();
-		return self::relabel_json_ld_entities( $data, (int) get_queried_object_id(), $active, $base, array( __CLASS__, 'product_priced_in' ) );
+		return self::relabel_json_ld_entities( $data, RWGCM_Query_Guard::queried_object_id(), $active, $base, array( __CLASS__, 'product_priced_in' ) );
 	}
 
 	/**
