@@ -18,8 +18,13 @@
  * @package ReactWoo_Geo_Commerce
  */
 
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+if ( ! class_exists( 'RWGCM_Query_Guard', false ) ) {
+	require_once __DIR__ . '/class-rwgcm-query-guard.php';
 }
 
 /**
@@ -504,7 +509,7 @@ class RWGCM_Gateway_Currency {
 	private static function payment_currency() {
 		$order_id = 0;
 		if ( function_exists( 'get_query_var' ) ) {
-			$order_id = function_exists( 'absint' ) ? absint( get_query_var( 'order-pay' ) ) : (int) get_query_var( 'order-pay' );
+			$order_id = function_exists( 'absint' ) ? absint( RWGCM_Query_Guard::query_var( 'order-pay' ) ) : (int) RWGCM_Query_Guard::query_var( 'order-pay' );
 		}
 		if ( $order_id > 0 && function_exists( 'wc_get_order' ) ) {
 			$order = wc_get_order( $order_id );

@@ -88,6 +88,7 @@ class RWGCM_Plugin {
 			RWGCM_DB::install();
 		}
 
+		require_once RWGCM_PATH . 'includes/class-rwgcm-query-guard.php';
 		require_once RWGCM_PATH . 'includes/class-rwgcm-price-book.php';
 		require_once RWGCM_PATH . 'includes/class-rwgcm-price-book-currency.php';
 		require_once RWGCM_PATH . 'includes/class-rwgcm-exchange.php';

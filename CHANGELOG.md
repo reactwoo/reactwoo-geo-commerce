@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.8] - 2026-12-22
+
+### Fixed
+- Frontend HTTP 500 (`Call to a member function get() on null` in `wp-includes/query.php`) when another plugin, such as Google Listings & Ads, called `get_woocommerce_currency()` on `plugins_loaded`, before WordPress creates `$wp_query`. `RWGCM_Price_Book_Currency::change_payment_subscription_id()` called `get_query_var()` directly. A new `RWGCM_Query_Guard` checks that `$GLOBALS['wp_query']` is a query object, and every direct `get_query_var()` / `get_queried_object_id()` call now goes through it: the change-payment subscription id and the order-pay order in `RWGCM_Price_Book_Currency`, the order-pay order in `RWGCM_Gateway_Currency` and `RWGCM_Gateway_Availability`, and the viewed product in the Rank Math JSON-LD filter. Before the query exists these read as "not on that page", the same as WordPress conditional tags already do.
+- The per-request shipping currency memo key now records whether the `wp` action has run, so a currency resolved before the main query cannot be reused for the page, cart or checkout later in the same request.
+
 ## [0.10.7] - 2026-12-09
 
 ### Fixed

@@ -16,6 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'RWGCM_Query_Guard', false ) ) {
+	require_once __DIR__ . '/class-rwgcm-query-guard.php';
+}
+
 /**
  * Runtime currency resolution.
  */
@@ -551,8 +555,9 @@ class RWGCM_Price_Book_Currency {
 				return $id;
 			}
 		}
-		if ( function_exists( 'get_query_var' ) ) {
-			$id = function_exists( 'absint' ) ? absint( get_query_var( 'subscription-payment-method' ) ) : (int) get_query_var( 'subscription-payment-method' );
+		// Before wp-settings.php creates $wp_query (plugins_loaded), get_query_var() fatals.
+		if ( function_exists( 'get_query_var' ) && RWGCM_Query_Guard::is_ready() ) {
+			$id = function_exists( 'absint' ) ? absint( RWGCM_Query_Guard::query_var( 'subscription-payment-method' ) ) : (int) RWGCM_Query_Guard::query_var( 'subscription-payment-method' );
 			if ( $id > 0 ) {
 				return $id;
 			}
@@ -771,8 +776,11 @@ class RWGCM_Price_Book_Currency {
 	private static function shipping_state_cache_key() {
 		$billing = self::entered_billing_country();
 		$geo     = self::geo_country();
+		// billing_context_active() reads page conditionals, which are false until the main
+		// query has run. Keep a decision made before that apart from later ones.
+		$stage = ( function_exists( 'did_action' ) && did_action( 'wp' ) ) ? 'wp' : 'prewp';
 		if ( ! self::cart_is_ready() ) {
-			return 'nocart|' . $billing . '|' . $geo;
+			return 'nocart|' . $billing . '|' . $geo . '|' . $stage;
 		}
 		$ids   = array();
 		$items = WC()->cart->get_cart();
@@ -784,7 +792,7 @@ class RWGCM_Price_Book_Currency {
 				$ids[] = (string) $item['data']->get_id();
 			}
 		}
-		return $billing . '|' . self::customer_shipping_country() . '|' . $geo . '|' . ( self::cart_needs_shipping() ? 'ship' : 'virtual' ) . '|' . implode( ',', $ids );
+		return $stage . '|' . $billing . '|' . self::customer_shipping_country() . '|' . $geo . '|' . ( self::cart_needs_shipping() ? 'ship' : 'virtual' ) . '|' . implode( ',', $ids );
 	}
 
 	/**
@@ -1154,7 +1162,7 @@ class RWGCM_Price_Book_Currency {
 	private static function pay_for_order_currency() {
 		$order_id = 0;
 		if ( function_exists( 'is_checkout_pay_page' ) && is_checkout_pay_page() && function_exists( 'get_query_var' ) ) {
-			$order_id = absint( get_query_var( 'order-pay' ) );
+			$order_id = absint( RWGCM_Query_Guard::query_var( 'order-pay' ) );
 		}
 		if ( $order_id <= 0 && isset( $_GET['pay_for_order'] ) && isset( $_GET['key'] ) && function_exists( 'wc_get_order_id_by_order_key' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$key      = wc_clean( wp_unslash( $_GET['key'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended

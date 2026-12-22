@@ -4,7 +4,7 @@ Requires at least: 6.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
-Stable tag: 0.10.7
+Stable tag: 0.10.8
 
 WooCommerce rules and personalization on ReactWoo Geo Core.
 
@@ -52,6 +52,9 @@ The product (with its parent and variations), the shop page, product category ar
 Adapters run only when that plugin is active: LiteSpeed (`litespeed_purge_post`, `litespeed_purge_url`), WP Rocket (`rocket_clean_post`, and `rocket_clean_files` for archive URLs), W3 Total Cache (`w3tc_flush_post`, and `w3tc_flush_url` for archive URLs), WP Super Cache (`wpsc_delete_post_cache`; archive URLs have no purge call), and Cloudflare APO (`cloudflare_purge_by_url`, `cloudflare_purge_url`, `cloudflare_purge_everything`) when those hooks are registered. Elementor CSS is regenerated for each affected Elementor post. The last purge time and counts are stored in `rwgcm_last_cache_purge`. Extensions can use the `rwgcm_cache_purged` action. The button requires the `manage_woocommerce` capability and a nonce.
 
 == Changelog ==
+
+= 0.10.8 =
+* **Fixed a frontend error on sites where another plugin reads the WooCommerce currency very early.** If a plugin such as Google Listings & Ads called `get_woocommerce_currency()` during `plugins_loaded`, before WordPress sets up the main query, Geo Commerce hit `Call to a member function get() on null` and the page returned HTTP 500. Change-payment, order-pay and product-page checks now treat that early moment as "not on that page" instead of failing, and a currency worked out that early is not reused later in the same request.
 
 = 0.10.7 =
 * **Cleaner debug log on Geo Core 1.9.6 and later.** Commerce admin screens now register through `rwgc_register_app_route()`, so they no longer log `rw_geo_register_app_route is deprecated`. Older Geo Core still works.
