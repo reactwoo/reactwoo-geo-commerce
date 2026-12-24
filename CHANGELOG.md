@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.9] - 2026-12-24
+
+### Changed
+- Updates delivered by ReactWoo now show the same details as a WordPress.org update. The publish workflow sends the release's compatible WordPress versions ("Requires at least" and "Tested up to"), its minimum PHP version, the changelog, and the icon and banner images that exist in the repository. The update row and the "View details" window show them. Missing images are left out rather than published as broken links. (PR #30, Decision 415a.)
+- The publish metadata now includes `min_php` from the readme's "Requires PHP" header. Geo Core 1.9.37 passes it to WordPress, which then disables "Update now" and auto-updates on sites whose PHP is too old.
+- The published changelog is limited to the 15 most recent releases, because the update API refuses a changelog over 100,000 characters (and with it the whole publish). The full history stays in `readme.txt`.
+- "Requires PHP" is now 8.1 in the readme and the plugin header, matching Geo Core, which this plugin needs. Sites below PHP 8.1 could not run Geo Core already, so nothing changes for working sites.
+
+
 ## [0.10.8] - 2026-12-22
 
 ### Fixed
