@@ -285,6 +285,7 @@ class RWGCM_Updater {
 			$api->sections      = array(
 				'description' => self::translate( 'WooCommerce geo pricing, fees, and attribution on ReactWoo Geo Core.' ),
 			);
+			self::apply_metadata( $api, $info, true );
 			return $api;
 		} catch ( Throwable $e ) {
 			unset( $e );
@@ -335,10 +336,11 @@ class RWGCM_Updater {
 			if ( ! preg_match( '#^https?://#i', $package ) ) {
 				continue;
 			}
-			return array(
+			$parsed = array(
 				'version' => $version,
 				'package' => $package,
 			);
+			return array_merge( $parsed, self::metadata_from_rows( $candidates ) );
 		}
 		return null;
 	}
@@ -538,6 +540,11 @@ class RWGCM_Updater {
 				$offer = array(
 					'version' => $parsed['version'],
 				);
+				foreach ( self::METADATA_KEYS as $meta_key ) {
+					if ( isset( $parsed[ $meta_key ] ) ) {
+						$offer[ $meta_key ] = $parsed[ $meta_key ];
+					}
+				}
 				if ( $keep_package ) {
 					$offer['package'] = $parsed['package'];
 				}
@@ -737,7 +744,7 @@ class RWGCM_Updater {
 	 * @return string
 	 */
 	private static function offer_cache_key( $current ) {
-		return 'rwgcm_uo_' . md5( self::cache_generation() . '|' . self::SLUG . '|' . (string) $current . '|' . self::site_host() . '|' . self::api_base() );
+		return 'rwgcm_uo_' . md5( 'meta1|' . self::cache_generation() . '|' . self::SLUG . '|' . (string) $current . '|' . self::site_host() . '|' . self::api_base() );
 	}
 
 	/**
@@ -823,7 +830,118 @@ class RWGCM_Updater {
 		$offer->new_version = $info['version'];
 		$offer->url         = 'https://reactwoo.com/';
 		$offer->package     = self::package_placeholder( self::SLUG, $info['version'], $current );
+		self::apply_metadata( $offer, $info, false );
 		return $offer;
+	}
+
+	/**
+	 * Release metadata keys carried from the update check to the Plugins screen.
+	 */
+	const METADATA_KEYS = array( 'icons', 'banners', 'tested', 'requires', 'requires_php', 'changelog_html' );
+
+	/**
+	 * Read icons, banners, tested/tested_up_to, requires/min_wp, min_php and changelog_html
+	 * from the update check response. Missing or empty values are left out.
+	 *
+	 * @param array<int, mixed> $rows Response objects, outermost first.
+	 * @return array<string, mixed>
+	 */
+	public static function metadata_from_rows( array $rows ) {
+		$pick = static function ( $keys ) use ( $rows ) {
+			foreach ( $rows as $row ) {
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				foreach ( $keys as $key ) {
+					if ( isset( $row[ $key ] ) && '' !== $row[ $key ] && array() !== $row[ $key ] ) {
+						return $row[ $key ];
+					}
+				}
+			}
+			return null;
+		};
+		$out  = array();
+		$icons = self::sanitize_url_map( $pick( array( 'icons' ) ) );
+		if ( $icons ) {
+			$out['icons'] = $icons;
+		}
+		$banners = self::sanitize_url_map( $pick( array( 'banners' ) ) );
+		if ( $banners ) {
+			$out['banners'] = $banners;
+		}
+		$tested = $pick( array( 'tested_up_to', 'tested' ) );
+		if ( is_scalar( $tested ) && '' !== trim( (string) $tested ) ) {
+			$out['tested'] = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( (string) $tested ) : trim( (string) $tested );
+		}
+		$requires = $pick( array( 'min_wp', 'requires' ) );
+		if ( is_scalar( $requires ) && '' !== trim( (string) $requires ) ) {
+			$out['requires'] = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( (string) $requires ) : trim( (string) $requires );
+		}
+		$requires_php = $pick( array( 'min_php', 'requires_php' ) );
+		if ( is_scalar( $requires_php ) && '' !== trim( (string) $requires_php ) ) {
+			$out['requires_php'] = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( (string) $requires_php ) : trim( (string) $requires_php );
+		}
+		$changelog = $pick( array( 'changelog_html' ) );
+		if ( is_string( $changelog ) && '' !== trim( $changelog ) ) {
+			$out['changelog_html'] = function_exists( 'wp_kses_post' ) ? wp_kses_post( $changelog ) : $changelog;
+		}
+		return $out;
+	}
+
+	/**
+	 * Keep only http(s) URLs from an icons or banners map.
+	 *
+	 * @param mixed $map Map of size => URL.
+	 * @return array<string, string>
+	 */
+	private static function sanitize_url_map( $map ) {
+		if ( is_string( $map ) && '' !== trim( $map ) ) {
+			$map = array( 'default' => $map );
+		}
+		if ( ! is_array( $map ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $map as $key => $url ) {
+			if ( ! is_string( $key ) || ! is_string( $url ) || ! preg_match( '#^https?://#i', trim( $url ) ) ) {
+				continue;
+			}
+			$clean = function_exists( 'esc_url_raw' ) ? esc_url_raw( trim( $url ) ) : trim( $url );
+			if ( '' !== $clean ) {
+				$out[ function_exists( 'sanitize_key' ) ? sanitize_key( $key ) : strtolower( (string) $key ) ] = $clean;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Copy release metadata onto an update row or a plugin information object.
+	 *
+	 * @param stdClass             $target        Update row or plugins_api result.
+	 * @param array<string, mixed> $info          Offer with optional metadata.
+	 * @param bool                 $with_sections Also set sections['changelog'] (plugins_api).
+	 * @return void
+	 */
+	private static function apply_metadata( $target, $info, $with_sections ) {
+		if ( ! is_object( $target ) || ! is_array( $info ) ) {
+			return;
+		}
+		foreach ( array( 'icons', 'banners' ) as $key ) {
+			if ( ! empty( $info[ $key ] ) && is_array( $info[ $key ] ) ) {
+				$target->{$key} = $info[ $key ];
+			}
+		}
+		foreach ( array( 'tested', 'requires', 'requires_php' ) as $key ) {
+			if ( ! empty( $info[ $key ] ) && is_scalar( $info[ $key ] ) ) {
+				$target->{$key} = (string) $info[ $key ];
+			}
+		}
+		if ( $with_sections && ! empty( $info['changelog_html'] ) && is_string( $info['changelog_html'] ) ) {
+			if ( ! isset( $target->sections ) || ! is_array( $target->sections ) ) {
+				$target->sections = array();
+			}
+			$target->sections['changelog'] = $info['changelog_html'];
+		}
 	}
 
 	/**
