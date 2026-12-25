@@ -633,6 +633,13 @@ class RWGCM_Updater {
 				self::translate( 'ReactWoo did not send a checksum for this update, so it was not installed. Open Plugins and try again.' )
 			);
 		}
+		if ( ! self::sha256_is_well_formed( $sha256 ) ) {
+			// 420a D13: a non-string or non-64-hex checksum is refused before downloading.
+			return new WP_Error(
+				'rwgcm_updater_bad_sha256',
+				self::translate( 'ReactWoo returned an invalid checksum for this update, so it was not downloaded.' )
+			);
+		}
 		return self::verify_download( download_url( $url, 300 ), $sha256 );
 	}
 
@@ -675,6 +682,16 @@ class RWGCM_Updater {
 			);
 		}
 		return $tmp_file;
+	}
+
+	/**
+	 * True when the value is a sha256 hex digest (64 hex characters).
+	 *
+	 * @param mixed $sha256 Value from the API.
+	 * @return bool
+	 */
+	public static function sha256_is_well_formed( $sha256 ) {
+		return is_string( $sha256 ) && 1 === preg_match( '/^[a-f0-9]{64}$/', strtolower( trim( $sha256 ) ) );
 	}
 
 	/**
