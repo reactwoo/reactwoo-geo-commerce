@@ -54,6 +54,8 @@ Adapters run only when that plugin is active: LiteSpeed (`litespeed_purge_post`,
 == Changelog ==
 
 = 0.10.9 =
+* **Security:** updates are checked against their published SHA-256 checksum before installing; a mismatch or missing checksum stops the update.
+* **Fixed:** with Geo Core from WordPress.org, other ReactWoo plugins' updates no longer fail because of Geo Commerce's updater.
 * **Update details for ReactWoo-hosted updates.** The update row and "View details" now show the release's compatible WordPress and PHP versions, the changelog, and the plugin's icon and banner where they exist, the same as a WordPress.org update. With Geo Core 1.9.37, WordPress will not offer the update on a site whose PHP is too old.
 * **Requires PHP 8.1**, matching Geo Core, which this plugin needs.
 
