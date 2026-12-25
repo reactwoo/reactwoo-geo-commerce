@@ -808,10 +808,13 @@ function rwgcm_updater_assert_own( $mode ) {
 	rwgcm_updater_assert( 'plugins_api reuses the check from this request', 1 === count( $GLOBALS['rw_posts'] ) );
 
 	$fresh = 'https://downloads.reactwoo.com/r2/reactwoo-geo-commerce-0.10.1.zip?X-Amz-Signature=fresh';
+	// 420a D13: the API always publishes sha256; the stub download returns this file.
+	file_put_contents( '/tmp/reactwoo-geo-commerce-update.zip', 'commerce release zip fixture' );
 	$GLOBALS['rw_post_response']['body'] = wp_json_encode(
 		array(
 			'download_url' => $fresh,
 			'version'      => '0.10.1',
+			'sha256'       => hash_file( 'sha256', '/tmp/reactwoo-geo-commerce-update.zip' ),
 		)
 	);
 	$posts_before_download = count( $GLOBALS['rw_posts'] );
