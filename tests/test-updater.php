@@ -808,10 +808,13 @@ function rwgcm_updater_assert_own( $mode ) {
 	rwgcm_updater_assert( 'plugins_api reuses the check from this request', 1 === count( $GLOBALS['rw_posts'] ) );
 
 	$fresh = 'https://downloads.reactwoo.com/r2/reactwoo-geo-commerce-0.10.1.zip?X-Amz-Signature=fresh';
+	// 420a D13: the API always publishes sha256; the stub download returns this file.
+	file_put_contents( '/tmp/reactwoo-geo-commerce-update.zip', 'commerce release zip fixture' );
 	$GLOBALS['rw_post_response']['body'] = wp_json_encode(
 		array(
 			'download_url' => $fresh,
 			'version'      => '0.10.1',
+			'sha256'       => hash_file( 'sha256', '/tmp/reactwoo-geo-commerce-update.zip' ),
 		)
 	);
 	$posts_before_download = count( $GLOBALS['rw_posts'] );
@@ -832,7 +835,7 @@ function rwgcm_updater_assert_own( $mode ) {
 		false === RWGCM_Updater::filter_upgrader_pre_download( false, 'https://downloads.wordpress.org/plugin/akismet.zip', null, array() )
 	);
 	$unknown = RWGCM_Updater::filter_upgrader_pre_download( false, 'reactwoo-update://other-plugin?version=1&current=0', null, array() );
-	rwgcm_updater_assert( 'another ReactWoo slug is not downloaded', $unknown instanceof WP_Error && 'rwgcm_updater_unknown_slug' === $unknown->code );
+	rwgcm_updater_assert( 'another ReactWoo slug is passed through to that plugin\'s own updater (Decision 417b C1)', false === $unknown );
 	$other = RWGCM_Updater::filter_plugins_api( false, 'plugin_information', (object) array( 'slug' => 'akismet' ) );
 	rwgcm_updater_assert( 'another plugin slug is left alone', false === $other );
 

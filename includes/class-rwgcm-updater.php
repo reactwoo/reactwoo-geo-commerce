@@ -340,6 +340,12 @@ class RWGCM_Updater {
 				'version' => $version,
 				'package' => $package,
 			);
+			foreach ( $candidates as $sha_row ) {
+				if ( is_array( $sha_row ) && array_key_exists( 'sha256', $sha_row ) ) {
+					$parsed['sha256'] = $sha_row['sha256'];
+					break;
+				}
+			}
 			return array_merge( $parsed, self::metadata_from_rows( $candidates ) );
 		}
 		return null;
@@ -545,6 +551,9 @@ class RWGCM_Updater {
 						$offer[ $meta_key ] = $parsed[ $meta_key ];
 					}
 				}
+				if ( array_key_exists( 'sha256', $parsed ) ) {
+					$offer['sha256'] = $parsed['sha256'];
+				}
 				if ( $keep_package ) {
 					$offer['package'] = $parsed['package'];
 				}
@@ -594,10 +603,9 @@ class RWGCM_Updater {
 			return $reply;
 		}
 		if ( self::SLUG !== $parsed['slug'] ) {
-			return new WP_Error(
-				'rwgcm_updater_unknown_slug',
-				self::translate( 'This ReactWoo update is no longer available.' )
-			);
+			// Another ReactWoo plugin's placeholder (for example GeoCore Pro). Leave it
+			// for that plugin's own updater instead of failing its download.
+			return $reply;
 		}
 		$current = '' !== $parsed['current'] ? $parsed['current'] : ( defined( 'RWGCM_VERSION' ) ? RWGCM_VERSION : '' );
 		$result  = self::perform_update_check( $current, self::DOWNLOAD_CHECK_TIMEOUT, true, false );
@@ -617,7 +625,83 @@ class RWGCM_Updater {
 				self::translate( 'Could not download the ReactWoo update.' )
 			);
 		}
-		return download_url( $url, 300 );
+		$sha256 = ( is_array( $result['offer'] ) && array_key_exists( 'sha256', $result['offer'] ) ) ? $result['offer']['sha256'] : null;
+		if ( null === $sha256 || '' === $sha256 ) {
+			// 420a D13: no checksum, no download.
+			return new WP_Error(
+				'rwgcm_updater_sha256_missing',
+				self::translate( 'ReactWoo did not send a checksum for this update, so it was not installed. Open Plugins and try again.' )
+			);
+		}
+		if ( ! self::sha256_is_well_formed( $sha256 ) ) {
+			// 420a D13: a non-string or non-64-hex checksum is refused before downloading.
+			return new WP_Error(
+				'rwgcm_updater_bad_sha256',
+				self::translate( 'ReactWoo returned an invalid checksum for this update, so it was not downloaded.' )
+			);
+		}
+		return self::verify_download( download_url( $url, 300 ), $sha256 );
+	}
+
+	/**
+	 * Check a downloaded update zip against the sha256 published by reactwoo-api.
+	 *
+	 * reactwoo-api publishes a sha256 for every release (it refuses to publish
+	 * without one), so a missing value fails closed (420a D13).
+	 * When it sends one, the file must match; a malformed value fails closed.
+	 *
+	 * @param mixed $tmp_file Result of download_url(): local path or WP_Error.
+	 * @param mixed $sha256   Expected sha256 from the API, or null when absent.
+	 * @return mixed The verified local path, the original error, or a WP_Error.
+	 */
+	public static function verify_download( $tmp_file, $sha256 ) {
+		if ( ( function_exists( 'is_wp_error' ) && is_wp_error( $tmp_file ) ) || $tmp_file instanceof WP_Error || ! is_string( $tmp_file ) || '' === $tmp_file ) {
+			return $tmp_file;
+		}
+		if ( null === $sha256 || '' === $sha256 ) {
+			self::discard_download( $tmp_file );
+			return new WP_Error(
+				'rwgcm_updater_sha256_missing',
+				self::translate( 'ReactWoo did not send a checksum for this update, so it was not installed. Open Plugins and try again.' )
+			);
+		}
+		$expected = is_string( $sha256 ) ? strtolower( trim( $sha256 ) ) : '';
+		if ( ! preg_match( '/^[a-f0-9]{64}$/', $expected ) ) {
+			self::discard_download( $tmp_file );
+			return new WP_Error(
+				'rwgcm_updater_bad_sha256',
+				self::translate( 'ReactWoo returned an invalid checksum for this update, so it was not installed.' )
+			);
+		}
+		$actual = is_readable( $tmp_file ) ? hash_file( 'sha256', $tmp_file ) : false;
+		if ( ! is_string( $actual ) || ! hash_equals( $expected, strtolower( $actual ) ) ) {
+			self::discard_download( $tmp_file );
+			return new WP_Error(
+				'rwgcm_updater_sha256_mismatch',
+				self::translate( 'The downloaded ReactWoo update did not match its published checksum, so it was not installed. Open Plugins and try again.' )
+			);
+		}
+		return $tmp_file;
+	}
+
+	/**
+	 * True when the value is a sha256 hex digest (64 hex characters).
+	 *
+	 * @param mixed $sha256 Value from the API.
+	 * @return bool
+	 */
+	public static function sha256_is_well_formed( $sha256 ) {
+		return is_string( $sha256 ) && 1 === preg_match( '/^[a-f0-9]{64}$/', strtolower( trim( $sha256 ) ) );
+	}
+
+	/**
+	 * @param string $tmp_file Downloaded temp file.
+	 * @return void
+	 */
+	private static function discard_download( $tmp_file ) {
+		if ( is_string( $tmp_file ) && '' !== $tmp_file && file_exists( $tmp_file ) ) {
+			unlink( $tmp_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink, WordPress.PHP.NoSilencedErrors.Discouraged
+		}
 	}
 
 	/**
