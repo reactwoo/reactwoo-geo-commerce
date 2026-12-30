@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.10] - 2026-12-30
+
+### Added
+- Product states migrated from the site mu-plugin rw-product-states.php (RG-90, PR #33). Configurable through the rwgcm_product_states option and rwgcm_product_states_* / legacy rw_ps_* filters; product lists, landing map, waitlist goals and local currencies default to empty, so default installs register no hooks or shortcodes.
+- Dynamic price migrated from the site mu-plugin rw-dynamic-price.php (RG-109, PR #34): the [rw_price] shortcode and the rw-product-price Elementor dynamic tag keep their names and output.
+- Double-load guards: each migrated feature defers while the legacy mu-plugin constant, functions or shortcode are present.
+
+### Fixed
+- rw_ps_local_price(): when the store currency equals the visitor currency, no approximate price line is emitted. Previously ZAR domain prices were multiplied as if they were GBP. Non-GBP cross-currencies convert, or the line is omitted when no rate exists.
+
 ## [0.10.9] - 2026-12-24
 
 ### Security

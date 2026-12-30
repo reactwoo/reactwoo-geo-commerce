@@ -5,7 +5,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
-Stable tag: 0.10.9
+Stable tag: 0.10.10
 WooCommerce rules and personalization on ReactWoo Geo Core.
 
 == Description ==
@@ -52,6 +52,11 @@ The product (with its parent and variations), the shop page, product category ar
 Adapters run only when that plugin is active: LiteSpeed (`litespeed_purge_post`, `litespeed_purge_url`), WP Rocket (`rocket_clean_post`, and `rocket_clean_files` for archive URLs), W3 Total Cache (`w3tc_flush_post`, and `w3tc_flush_url` for archive URLs), WP Super Cache (`wpsc_delete_post_cache`; archive URLs have no purge call), and Cloudflare APO (`cloudflare_purge_by_url`, `cloudflare_purge_url`, `cloudflare_purge_everything`) when those hooks are registered. Elementor CSS is regenerated for each affected Elementor post. The last purge time and counts are stored in `rwgcm_last_cache_purge`. Extensions can use the `rwgcm_cache_purged` action. The button requires the `manage_woocommerce` capability and a nonce.
 
 == Changelog ==
+
+= 0.10.10 =
+* **Product states from the former site mu-plugin** (RG-90): product redirects, waitlist and local-currency behaviour from rw-product-states.php now live in Geo Commerce. Site-specific product lists and maps are empty by default, so nothing changes unless they are configured. Fixed: when the store currency equals the visitor currency, no approximate price line is shown (ZAR domain prices were previously multiplied as if they were GBP).
+* **Dynamic price shortcode and Elementor tag** (RG-109): [rw_price] and the rw-product-price Elementor dynamic tag from rw-dynamic-price.php now live in Geo Commerce with the same output.
+* While the legacy mu-plugin files are still present, Geo Commerce skips its own copies so nothing loads twice.
 
 = 0.10.9 =
 * **Security:** updates are checked against their published SHA-256 checksum before installing; a mismatch or missing checksum stops the update.
