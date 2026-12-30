@@ -96,5 +96,8 @@ class RWGCM_Elementor {
 		}
 		require_once RWGCM_PATH . 'includes/integrations/elementor/class-rwgcm-elementor-visitor-weather-facets.php';
 		$dynamic_tags->register( new RWGCM_Elementor_Visitor_Weather_Facets() );
+		if ( class_exists( 'RWGCM_Dynamic_Price', false ) ) {
+			RWGCM_Dynamic_Price::register_dynamic_tag( $dynamic_tags );
+		}
 	}
 }
