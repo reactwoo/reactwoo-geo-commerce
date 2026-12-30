@@ -71,6 +71,10 @@ class RWGCM_Settings {
 	 * @return void
 	 */
 	public static function register_settings() {
+		if ( class_exists( 'RWGCM_Product_States', false ) ) {
+			RWGCM_Product_States::register_settings();
+		}
+
 		register_setting(
 			'rwgcm_license_group',
 			self::OPTION_KEY,
