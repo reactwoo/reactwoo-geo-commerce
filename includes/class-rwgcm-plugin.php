@@ -171,6 +171,8 @@ class RWGCM_Plugin {
 		RWGCM_Product_Price::init();
 		require_once RWGCM_PATH . 'includes/class-rwgcm-product-states.php';
 		RWGCM_Product_States::init();
+		require_once RWGCM_PATH . 'includes/class-rwgcm-dynamic-price.php';
+		RWGCM_Dynamic_Price::init();
 		RWGCM_Product_Price_Block::init();
 		require_once RWGCM_PATH . 'includes/class-rwgcm-cache-adapters.php';
 		require_once RWGCM_PATH . 'includes/class-rwgcm-cache-purge.php';
